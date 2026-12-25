@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Тестовый банк{% endblock %}{% block cls %}narrow{% endblock %}{% block body %}
+<h1>Тестовый банк</h1><p class="lead">Имитация страницы оплаты. Данные карты не нужны, деньги не списываются.</p>
+<section class="panel"><p>Бронь по сделке {{ order.lead_id }}</p><p class="sum">{{ order.amount|rubles }}</p>
+{% if order.status == "paid" %}<div class="badge paid">Заказ уже оплачен</div>{% else %}<form method="post" action="/demo/bank/{{ order_id }}/pay"><button>Оплатить</button></form>{% endif %}</section>{% endblock %}

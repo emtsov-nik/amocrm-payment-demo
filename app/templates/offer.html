@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Оферта, сделка {{ p.lead_id }}{% endblock %}{% block cls %}narrow{% endblock %}{% block body %}
+<h1>Оферта на бронирование</h1><p class="meta">Демонстрационный документ, юридической силы не имеет</p>
+{% if state == "paid" %}<div class="badge paid">Оплачено</div>
+{% elif state == "cancelled" %}<div class="badge">Этот счёт заменён. Попросите у менеджера новую ссылку.</div>
+{% elif state == "expired" %}<div class="badge">Срок оплаты истёк. Попросите у менеджера новую ссылку.</div>
+{% elif request.query_params.get("from") == "bank" %}<div class="badge">Ждём подтверждения банка. Обычно это занимает несколько секунд, страница обновится сама.</div>
+<script>setTimeout(()=>location.reload(),3000)</script>{% endif %}
+<section class="panel"><h2>{{ p.complex_name }}</h2><p>{{ p.unit }}</p><p>Покупатель: {{ p.client_name }}</p><p class="sum">К оплате {{ p.amount_kopecks|rubles }}</p></section>
+<section class="panel"><h2>Условия</h2><ol class="terms"><li>ООО «Демо Застройщик» бронирует объект за покупателем на 14 дней.</li><li>Бронь начинает действовать после оплаты.</li><li>Нажимая «Принять и оплатить», покупатель соглашается с условиями.</li></ol>
+{% if state == "pending" and request.query_params.get("from") != "bank" %}<form method="post" action="/offer/{{ p.token }}/accept"><button>Принять и оплатить</button></form>{% endif %}</section>
+{% if state == "pending" %}<section class="panel"><h2>Оплата переводом по QR</h2><p class="meta">Код собран по ГОСТ Р 56042-2014. Реквизиты вымышленные, оплатить по нему нельзя.</p><div class="qr" role="img" aria-label="Демонстрационный QR-код">{{ qr|safe }}</div></section>{% endif %}
+{% endblock %}

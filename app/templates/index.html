@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block body %}
+<h1>Оплата брони из CRM</h1>
+<p class="lead">Выставьте счёт по сделке, откройте оферту и оплатите её в тестовом банке. Сделка сама перейдёт на последний этап. Все люди, объекты и компании вымышлены, реальных платежей нет.</p>
+<div class="board" id="board" aria-live="polite"></div>
+<div class="two">
+<section class="panel"><h2>Устроить сбой</h2>
+<label class="sw"><input type="checkbox" data-fault="crm_down"><span>API CRM недоступен<br><span class="meta">Записи копятся в очереди и уходят, когда связь вернётся</span></span></label>
+<label class="sw"><input type="checkbox" data-fault="webhook_lost"><span>Вебхук CRM потерян<br><span class="meta">Сверка найдёт сделку без счёта за 10 секунд</span></span></label>
+<label class="sw"><input type="checkbox" data-fault="callback_lost"><span>Уведомление банка потеряно<br><span class="meta">Опрос увидит оплату за 10 секунд</span></span></label></section>
+<section class="panel"><h2>Очередь записи в CRM</h2><div id="queue" class="meta"></div></section>
+</div>
+<script>
+const board=document.getElementById('board'),queue=document.getElementById('queue');let last='';
+const types={fields:'ссылка на оплату',paid:'отметка об оплате',note:'примечание'};
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const post=async url=>{await fetch(url,{method:'POST'});await refresh()};
+const button=(text,cls,url)=>{const b=el('button',cls,text);b.onclick=()=>{b.disabled=true;post(url).finally(()=>{b.disabled=false})};return b};
+function card(l){
+  const c=el('article','card');c.append(el('h3','',l.client),el('div','meta',`Сделка ${l.id}`),el('div','meta',l.complex||'ЖК не указан'),el('div','meta',l.unit),el('div','sum',l.amount.toLocaleString('ru-RU')+' ₽'));
+  if(l.fields['Статус оплаты'])c.append(el('div','meta','Статус оплаты: '+l.fields['Статус оплаты']));
+  const row=el('div','row'),active=l.payments.find(p=>p.status==='pending')||l.payments.find(p=>p.status==='paid');
+  if(l.stage===1)row.append(button('Выставить счёт','',`/demo/leads/${l.id}/invoice`));
+  if(active){const a=el('a','btn'+(active.status==='paid'?' ghost':''),'Открыть оферту');a.href=active.url;a.target='_blank';a.rel='noopener';row.append(a)}
+  if(l.stage===2&&active&&active.status==='pending')row.append(button('Заменить счёт','ghost',`/demo/leads/${l.id}/reissue`));
+  if(l.stage===2&&!active)row.append(button('Повторить вебхук','ghost',`/demo/leads/${l.id}/invoice`));
+  c.append(row);
+  l.payments.filter(p=>p.status==='cancelled').forEach((p,i)=>{const d=el('div','old'),a=el('a','',`Старая ссылка ${i+1}`);a.href=p.url;a.target='_blank';a.rel='noopener';d.append(a);c.append(d)});
+  if(l.notes.length){const u=el('ul','notes');l.notes.forEach(n=>u.append(el('li','',n.text)));c.append(u)}
+  return c}
+async function refresh(){
+  const r=await fetch('/demo/state');if(!r.ok)return;const raw=await r.text();if(raw===last)return;last=raw;const s=JSON.parse(raw);
+  board.replaceChildren(...Object.entries(s.stages).map(([id,name])=>{const c=el('section','col');c.append(el('h2','',name));const ls=s.leads.filter(l=>l.stage==id);if(!ls.length)c.append(el('p','meta','Сделок нет'));ls.forEach(l=>c.append(card(l)));return c}));
+  queue.replaceChildren(...(s.queue.length?s.queue.map(q=>el('p','',`Сделка ${q.lead_id}: ${types[q.type]}, попыток ${q.attempts}${q.error?'. '+q.error:''}`)):[el('p','','Пусто, всё доставлено')]));
+  document.querySelectorAll('[data-fault]').forEach(i=>i.checked=s.faults[i.dataset.fault])}
+document.querySelectorAll('[data-fault]').forEach(i=>i.onchange=()=>post(`/demo/faults/${i.dataset.fault}?on=${i.checked}`));
+const tick=()=>refresh().catch(()=>{});tick();setInterval(tick,1000);
+</script>{% endblock %}
