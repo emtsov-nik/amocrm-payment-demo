@@ -1,0 +1,6 @@
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+sqlalchemy>=2.0,<3
+jinja2>=3.1,<4
+python-multipart>=0.0.18,<1
+segno>=1.6,<2
